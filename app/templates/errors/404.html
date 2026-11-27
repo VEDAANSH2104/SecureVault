@@ -2,15 +2,12 @@
 {% block title %}404 Not Found{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center py-5 sv-fade-in">
-  <div class="col-md-7 col-lg-5 text-center">
-    <div class="sv-card p-5">
-      <div class="font-mono text-info display-5 fw-bold mb-2">404</div>
-      <h1 class="h4 fw-bold text-white mb-2">Resource Not Found</h1>
-      <p class="text-secondary mb-4">
-        The requested page or note could not be located.
-      </p>
-      <a href="{{ url_for('main.index') }}" class="btn btn-sv-primary">Return Home</a>
+<div class="row justify-content-center py-5">
+  <div class="col-md-6 text-center">
+    <div class="sv-card p-4 p-md-5">
+      <h1 class="display-6 fw-bold text-info mb-2">404 - Not Found</h1>
+      <p class="text-secondary mb-4">The page or note you requested could not be found.</p>
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary">Go Home</a>
     </div>
   </div>
 </div>

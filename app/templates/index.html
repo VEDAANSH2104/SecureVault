@@ -1,78 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Secure Private Notes{% endblock %}
+{% block title %}SecureVault - Home{% endblock %}
 
 {% block content %}
-<section class="sv-hero sv-fade-in">
-  <div class="row align-items-center g-5">
-    <div class="col-lg-7">
-      <div class="sv-hero-pill mb-3">
-        <span>AES-256-GCM Vault</span>
-        <span>&bull;</span>
-        <span>Argon2id Identity</span>
-      </div>
-      <h1 class="sv-hero-title mb-3">
-        Private Notes Built With <span class="sv-text-gradient">Security By Design</span>
-      </h1>
-      <p class="lead text-secondary mb-4">
-        SecureVault protects sensitive personal notes with memory-hard Argon2id authentication,
-        authenticated encryption at rest, strict server-side ownership checks, and immutable audit telemetry.
+<div class="sv-card p-4 p-md-5 mb-4">
+  <h1 class="h2 fw-bold text-white mb-3">SecureVault</h1>
+  <p class="text-secondary mb-0">
+    A simple and secure web application for creating, viewing, editing, and deleting private notes.
+    Built with Python, Flask, SQLAlchemy, and Argon2id password hashing.
+  </p>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <h2 class="h5 fw-semibold text-white mb-2">Secure Authentication</h2>
+      <p class="text-secondary small mb-0">
+        Passwords are hashed with Argon2id and protected by server-side validation and login rate limiting.
       </p>
     </div>
-
-    <div class="col-lg-5">
-      <div class="sv-card p-4">
-        <div class="d-flex align-items-center justify-content-between mb-3">
-          <span class="sv-stat-label">Security Posture</span>
-          <span class="badge sv-badge-active">Foundation Ready</span>
-        </div>
-        <div class="d-grid gap-3">
-          <div class="p-3 rounded-3 border border-secondary-subtle bg-dark bg-opacity-25">
-            <div class="fw-semibold text-white">Argon2id Credential Hardening</div>
-            <div class="small text-secondary">Salted, memory-hard hashing prevents offline cracking.</div>
-          </div>
-          <div class="p-3 rounded-3 border border-secondary-subtle bg-dark bg-opacity-25">
-            <div class="fw-semibold text-white">SQLAlchemy ORM &amp; Migrations</div>
-            <div class="small text-secondary">Parameterized queries and indexed relational models for users, notes, and audit events.</div>
-          </div>
-          <div class="p-3 rounded-3 border border-secondary-subtle bg-dark bg-opacity-25">
-            <div class="fw-semibold text-white">Least-Privilege Architecture</div>
-            <div class="small text-secondary">Modular Blueprint separation prepared for RBAC and audit telemetry.</div>
-          </div>
-        </div>
-      </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <h2 class="h5 fw-semibold text-white mb-2">Private Notes</h2>
+      <p class="text-secondary small mb-0">
+        Each user can access only their own notes with strict server-side ownership checks and encrypted storage.
+      </p>
     </div>
   </div>
-</section>
-
-<section class="py-4">
-  <div class="row g-4">
-    <div class="col-md-4">
-      <div class="sv-card sv-card-interactive p-4 h-100">
-        <div class="font-mono text-info small mb-2">01 / AUTHENTICATION</div>
-        <h2 class="h5 fw-bold text-white">Rate-Limited Access</h2>
-        <p class="text-secondary small mb-0">
-          Login throttling, session regeneration on authentication, HttpOnly SameSite cookies, and instant revocation for suspended accounts.
-        </p>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="sv-card sv-card-interactive p-4 h-100">
-        <div class="font-mono text-info small mb-2">02 / ISOLATION</div>
-        <h2 class="h5 fw-bold text-white">Zero-IDOR Ownership</h2>
-        <p class="text-secondary small mb-0">
-          Every read, edit, and delete operation enforces server-side ownership checks and records denied attempts to the audit log.
-        </p>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="sv-card sv-card-interactive p-4 h-100">
-        <div class="font-mono text-info small mb-2">03 / DEFENSE IN DEPTH</div>
-        <h2 class="h5 fw-bold text-white">CSP, CSRF &amp; ORM</h2>
-        <p class="text-secondary small mb-0">
-          Strict Content-Security-Policy, Jinja2 autoescaping, CSRF tokens on all mutations, and parameterized SQLAlchemy queries.
-        </p>
-      </div>
+  <div class="col-md-4">
+    <div class="sv-card p-4 h-100">
+      <h2 class="h5 fw-semibold text-white mb-2">Admin &amp; Audit Logs</h2>
+      <p class="text-secondary small mb-0">
+        Role-based access control allows administrators to manage account status and review security events.
+      </p>
     </div>
   </div>
-</section>
+</div>
 {% endblock %}
