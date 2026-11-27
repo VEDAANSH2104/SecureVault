@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5 sv-fade-in">
+  <div class="col-md-7 col-lg-5 text-center">
+    <div class="sv-card p-5">
+      <div class="font-mono text-danger display-5 fw-bold mb-2">403</div>
+      <h1 class="h4 fw-bold text-white mb-2">Access Denied</h1>
+      <p class="text-secondary mb-4">
+        You do not have permission to view or modify this resource. This attempt has been logged.
+      </p>
+      <a href="{{ url_for('main.index') }}" class="btn btn-sv-primary">Return Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

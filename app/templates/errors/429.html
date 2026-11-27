@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}429 Too Many Requests{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5 sv-fade-in">
+  <div class="col-md-7 col-lg-5 text-center">
+    <div class="sv-card p-5">
+      <div class="font-mono text-warning display-5 fw-bold mb-2">429</div>
+      <h1 class="h4 fw-bold text-white mb-2">Rate Limit Exceeded</h1>
+      <p class="text-secondary mb-4">
+        Too many requests were received from your connection. Wait briefly before retrying.
+      </p>
+      <a href="{{ url_for('main.index') }}" class="btn btn-sv-outline">Return Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
