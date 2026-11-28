@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Delete Note - SecureVault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-8 col-lg-6">
+    <div class="sv-card p-4 border-danger">
+      <h1 class="h5 fw-bold text-white mb-3">Confirm Note Deletion</h1>
+      <p class="text-secondary">
+        Are you sure you want to permanently delete this note? This action cannot be undone.
+      </p>
+
+      <div class="p-3 rounded border border-secondary mb-4">
+        <div class="fw-semibold text-white">{{ note.title }}</div>
+        <div class="small text-secondary mt-1">
+          Created {{ note.created_at.strftime("%Y-%m-%d %H:%M UTC") }}
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('notes.delete_note', note_id=note.id) }}" class="d-flex justify-content-end gap-2">
+        {{ form.hidden_tag() }}
+        <a href="{{ url_for('notes.view_note', note_id=note.id) }}" class="btn btn-outline-light">Cancel</a>
+        {{ form.submit(class="btn btn-danger") }}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

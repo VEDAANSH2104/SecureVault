@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Login - SecureVault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+  <div class="col-md-6 col-lg-5">
+    <div class="sv-card p-4">
+      <h1 class="h4 fw-bold text-white mb-1">Login</h1>
+      <p class="text-secondary small mb-4">Sign in with your username or email address.</p>
+
+      <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.identifier.label(class="form-label") }}
+          {{ form.identifier(class="form-control sv-input" + (" is-invalid" if form.identifier.errors else ""), placeholder="Username or email", autocomplete="username") }}
+          {% for error in form.identifier.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ form.password.label(class="form-label") }}
+          <div class="input-group">
+            {{ form.password(class="form-control sv-input" + (" is-invalid" if form.password.errors else ""), id="login-password", autocomplete="current-password") }}
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="login-password" aria-label="Show password">Show</button>
+          </div>
+          {% for error in form.password.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-grid">
+          {{ form.submit(class="btn btn-primary") }}
+        </div>
+      </form>
+
+      <div class="text-center mt-3 small text-secondary">
+        Need an account? <a href="{{ url_for('auth.register') }}">Register</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

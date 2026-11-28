@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Register - SecureVault{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+  <div class="col-md-7 col-lg-5">
+    <div class="sv-card p-4">
+      <h1 class="h4 fw-bold text-white mb-1">Create Account</h1>
+      <p class="text-secondary small mb-4">Register a new SecureVault account.</p>
+
+      <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+          {{ form.username.label(class="form-label") }}
+          {{ form.username(class="form-control sv-input" + (" is-invalid" if form.username.errors else ""), placeholder="Choose a username", autocomplete="username") }}
+          {% for error in form.username.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control sv-input" + (" is-invalid" if form.email.errors else ""), placeholder="you@example.com", autocomplete="email") }}
+          {% for error in form.email.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label") }}
+          <div class="input-group">
+            {{ form.password(class="form-control sv-input" + (" is-invalid" if form.password.errors else ""), id="reg-password", autocomplete="new-password", **{"data-password-strength": "true"}) }}
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="reg-password" aria-label="Show password">Show</button>
+          </div>
+          <div class="sv-strength-bar mt-2">
+            <div id="password-strength-fill" class="sv-strength-fill"></div>
+          </div>
+          <div id="password-strength-label" class="form-text text-secondary small">
+            Minimum 12 chars with upper, lower, number &amp; symbol
+          </div>
+          {% for error in form.password.errors %}
+            <div class="text-danger small mt-1">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="mb-4">
+          {{ form.confirm_password.label(class="form-label") }}
+          {{ form.confirm_password(class="form-control sv-input" + (" is-invalid" if form.confirm_password.errors else ""), autocomplete="new-password") }}
+          {% for error in form.confirm_password.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="d-grid">
+          {{ form.submit(class="btn btn-primary") }}
+        </div>
+      </form>
+
+      <div class="text-center mt-3 small text-secondary">
+        Already have an account? <a href="{{ url_for('auth.login') }}">Login</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

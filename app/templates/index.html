@@ -4,10 +4,19 @@
 {% block content %}
 <div class="sv-card p-4 p-md-5 mb-4">
   <h1 class="h2 fw-bold text-white mb-3">SecureVault</h1>
-  <p class="text-secondary mb-0">
+  <p class="text-secondary mb-4">
     A simple and secure web application for creating, viewing, editing, and deleting private notes.
     Built with Python, Flask, SQLAlchemy, and Argon2id password hashing.
   </p>
+  <div class="d-flex flex-wrap gap-2">
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+      <a href="{{ url_for('notes.create_note') }}" class="btn btn-outline-light">Create Note</a>
+    {% else %}
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Account</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light">Login</a>
+    {% endif %}
+  </div>
 </div>
 
 <div class="row g-3">
@@ -23,15 +32,15 @@
     <div class="sv-card p-4 h-100">
       <h2 class="h5 fw-semibold text-white mb-2">Private Notes</h2>
       <p class="text-secondary small mb-0">
-        Each user can access only their own notes with strict server-side ownership checks and encrypted storage.
+        Each user can access only their own notes with strict server-side ownership checks.
       </p>
     </div>
   </div>
   <div class="col-md-4">
     <div class="sv-card p-4 h-100">
-      <h2 class="h5 fw-semibold text-white mb-2">Admin &amp; Audit Logs</h2>
+      <h2 class="h5 fw-semibold text-white mb-2">CSRF &amp; Input Validation</h2>
       <p class="text-secondary small mb-0">
-        Role-based access control allows administrators to manage account status and review security events.
+        Forms validate inputs on the server and enforce CSRF tokens on every state-changing request.
       </p>
     </div>
   </div>

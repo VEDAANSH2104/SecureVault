@@ -1,25 +1,24 @@
-"""Flask application factory, extension wiring, error handlers, and CLI commands."""
-
 import os
-import re
 import click
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, url_for
+from flask_login import current_user, logout_user
+from flask_wtf.csrf import CSRFError
 from sqlalchemy import func
 
 from config import CONFIG_MAP, _env_bool, _normalize_database_url
 from app.extensions import csrf, db, limiter, login_manager, migrate
+from app.forms.auth_forms import (
+    CSRFActionForm,
+    DIGIT_PATTERN,
+    LOWER_PATTERN,
+    SPECIAL_PATTERN,
+    UPPER_PATTERN,
+    USERNAME_PATTERN,
+)
 from app.models.user import ROLE_ADMIN, STATUS_ACTIVE, User
 
 
-USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
-UPPER_PATTERN = re.compile(r"[A-Z]")
-LOWER_PATTERN = re.compile(r"[a-z]")
-DIGIT_PATTERN = re.compile(r"[0-9]")
-SPECIAL_PATTERN = re.compile(r"[!@#$%^&*()\-_=+\[\]{}|;:,.<>?/\\~`]")
-
-
 def create_app(config_name: str = "development", config_overrides: dict | None = None) -> Flask:
-    """Create and configure the SecureVault Flask application instance."""
     app = Flask(__name__)
     config_cls = CONFIG_MAP.get(config_name, CONFIG_MAP["default"])
     app.config.from_object(config_cls)
@@ -48,6 +47,9 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
     csrf.init_app(app)
     limiter.init_app(app)
 
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please sign in to access that page."
+    login_manager.login_message_category = "warning"
     login_manager.session_protection = "strong"
 
     @login_manager.user_loader
@@ -57,9 +59,28 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         except (TypeError, ValueError):
             return None
 
+    from app.routes.auth import auth_bp
     from app.routes.main import main_bp
+    from app.routes.notes import notes_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(notes_bp)
+
+    @app.context_processor
+    def inject_global_forms():
+        return {"logout_form": CSRFActionForm()}
+
+    @app.before_request
+    def enforce_active_session():
+        if current_user.is_authenticated and not current_user.is_active:
+            logout_user()
+            flash(
+                "Your account has been suspended. Access has been revoked.",
+                "danger",
+            )
+            return redirect(url_for("auth.login"))
+        return None
 
     @app.errorhandler(403)
     def forbidden(_error):
@@ -71,6 +92,10 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
 
     @app.errorhandler(429)
     def rate_limited(_error):
+        flash(
+            "Too many requests were received. Please wait a moment and try again.",
+            "warning",
+        )
         return render_template("errors/429.html"), 429
 
     @app.errorhandler(500)
@@ -78,9 +103,16 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         db.session.rollback()
         return render_template("errors/500.html"), 500
 
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(error):
+        flash(
+            f"Security validation failed ({error.description}). Please refresh and retry.",
+            "danger",
+        )
+        return render_template("errors/403.html"), 403
+
     @app.cli.command("init-db")
     def init_db_command():
-        """Initialize database tables using SQLAlchemy metadata."""
         db.create_all()
         click.echo("Database tables initialized successfully.")
 
@@ -95,7 +127,6 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         help="Administrator password (min 12 chars, mixed complexity).",
     )
     def create_admin_command(username: str, email: str, password: str):
-        """Create an administrator account securely from the CLI."""
         clean_user = username.strip()
         clean_email = email.strip().lower()
 

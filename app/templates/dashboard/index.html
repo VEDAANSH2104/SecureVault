@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SecureVault{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold text-white mb-1">Welcome, {{ current_user.username }}</h1>
+    <p class="text-secondary mb-0">Manage your private notes.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('notes.create_note') }}" class="btn btn-primary">+ Create Note</a>
+    <a href="{{ url_for('auth.account') }}" class="btn btn-outline-light">Account</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="sv-stat-card">
+      <div class="sv-stat-label mb-1">My Notes</div>
+      <div class="sv-stat-value">{{ total_notes }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sv-stat-card">
+      <div class="sv-stat-label mb-1">Access Scope</div>
+      <div class="sv-stat-value fs-4 text-info">Owner Only</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="sv-stat-card">
+      <div class="sv-stat-label mb-1">Account Status</div>
+      <span class="badge text-bg-success fs-6">{{ current_user.account_status|upper }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="sv-card p-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+    <div>
+      <h2 class="h5 fw-semibold text-white mb-0">{% if query_text %}Search Results{% else %}Recent Notes{% endif %}</h2>
+      <div class="small text-secondary">Showing {{ notes|length }} of {{ total_notes }} notes</div>
+    </div>
+    <form method="get" action="{{ url_for('main.dashboard') }}" class="d-flex gap-2">
+      <input type="search" name="q" value="{{ query_text }}" class="form-control form-control-sm sv-input" placeholder="Search notes...">
+      <button type="submit" class="btn btn-sm btn-outline-light">Search</button>
+      {% if query_text %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if notes %}
+    <div class="row g-3">
+      {% for note in notes %}
+        <div class="col-md-6 col-lg-4">
+          <div class="sv-card p-3 h-100 d-flex flex-column">
+            <h3 class="h6 fw-bold text-white mb-2 text-truncate">{{ note.title }}</h3>
+            <p class="sv-note-preview flex-grow-1 mb-3">{{ note.preview }}</p>
+            <div class="small text-secondary mb-3">
+              Updated {{ note.updated_at.strftime("%Y-%m-%d %H:%M") }}
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('notes.view_note', note_id=note.id) }}" class="btn btn-sm btn-outline-light flex-grow-1">View</a>
+              <a href="{{ url_for('notes.edit_note', note_id=note.id) }}" class="btn btn-sm btn-outline-info">Edit</a>
+              <a href="{{ url_for('notes.delete_note', note_id=note.id) }}" class="btn btn-sm btn-outline-danger">Delete</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="mt-3 text-end">
+      <a href="{{ url_for('notes.list_notes') }}" class="small">View all notes &rarr;</a>
+    </div>
+  {% else %}
+    <div class="text-center py-4">
+      <p class="text-secondary mb-3">
+        {% if query_text %}No notes matched "{{ query_text }}".{% else %}You have no private notes yet.{% endif %}
+      </p>
+      <a href="{{ url_for('notes.create_note') }}" class="btn btn-primary">Create Your First Note</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
