@@ -6,7 +6,11 @@
   <div class="col-lg-8">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h1 class="h4 fw-bold text-white mb-0">Account Details</h1>
-      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light btn-sm">Back to Dashboard</a>
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm">Back to Admin Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light btn-sm">Back to Dashboard</a>
+      {% endif %}
     </div>
 
     <div class="sv-card p-4">
@@ -35,10 +39,12 @@
           <div class="sv-stat-label mb-1">Created On</div>
           <div class="text-secondary small">{{ current_user.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</div>
         </div>
-        <div class="col-sm-6">
-          <div class="sv-stat-label mb-1">Total Notes</div>
-          <div class="fw-semibold text-white">{{ note_count }}</div>
-        </div>
+        {% if not current_user.is_admin %}
+          <div class="col-sm-6">
+            <div class="sv-stat-label mb-1">Total Notes</div>
+            <div class="fw-semibold text-white">{{ note_count }}</div>
+          </div>
+        {% endif %}
       </div>
 
       <hr class="border-secondary my-4">

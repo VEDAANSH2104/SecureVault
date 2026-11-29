@@ -20,15 +20,27 @@
       <div class="collapse navbar-collapse" id="svNavbar">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
           {% if current_user.is_authenticated %}
-            <li class="nav-item">
-              <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active fw-semibold{% endif %}" href="{{ url_for('main.dashboard') }}">Dashboard</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if request.endpoint in ['notes.list_notes', 'notes.view_note', 'notes.edit_note', 'notes.delete_note'] %}active fw-semibold{% endif %}" href="{{ url_for('notes.list_notes') }}">My Notes</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if request.endpoint == 'notes.create_note' %}active fw-semibold{% endif %}" href="{{ url_for('notes.create_note') }}">New Note</a>
-            </li>
+            {% if current_user.is_admin %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active fw-semibold{% endif %}" href="{{ url_for('admin.dashboard') }}">Admin Dashboard</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.users' %}active fw-semibold{% endif %}" href="{{ url_for('admin.users') }}">Users</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'admin.audit_logs' %}active fw-semibold{% endif %}" href="{{ url_for('admin.audit_logs') }}">Audit Logs</a>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active fw-semibold{% endif %}" href="{{ url_for('main.dashboard') }}">Dashboard</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint in ['notes.list_notes', 'notes.view_note', 'notes.edit_note', 'notes.delete_note'] %}active fw-semibold{% endif %}" href="{{ url_for('notes.list_notes') }}">My Notes</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link {% if request.endpoint == 'notes.create_note' %}active fw-semibold{% endif %}" href="{{ url_for('notes.create_note') }}">New Note</a>
+              </li>
+            {% endif %}
           {% else %}
             <li class="nav-item">
               <a class="nav-link {% if request.endpoint == 'main.index' %}active fw-semibold{% endif %}" href="{{ url_for('main.index') }}">Home</a>

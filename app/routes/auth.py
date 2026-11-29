@@ -9,6 +9,7 @@ from app.forms.auth_forms import CSRFActionForm, LoginForm, RegistrationForm
 from app.models.note import Note
 from app.models.user import ROLE_USER, STATUS_ACTIVE, User
 from app.security.decorators import active_user_required
+from app.services.audit_service import record_audit_event
 
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
@@ -27,7 +28,9 @@ def _is_safe_redirect_url(target: str | None) -> bool:
 @limiter.limit("10 per minute", methods=["POST"])
 def register():
     if current_user.is_authenticated:
-        return redirect(url_for("main.dashboard"))
+        return redirect(
+            url_for("admin.dashboard" if current_user.is_admin else "main.dashboard")
+        )
 
     form = RegistrationForm()
     if form.validate_on_submit():
@@ -47,6 +50,11 @@ def register():
             form.email.errors.append("This email address is already registered.")
 
         if existing_username or existing_email:
+            record_audit_event(
+                event_type="user_registration_rejected",
+                outcome="failure",
+                target_identifier=username,
+            )
             return render_template("auth/register.html", form=form), 400
 
         user = User(
@@ -59,6 +67,12 @@ def register():
         db.session.add(user)
         db.session.commit()
 
+        record_audit_event(
+            event_type="user_registered",
+            outcome="success",
+            actor_id=user.id,
+            target_identifier=user.username,
+        )
         flash("Account created successfully. Please sign in.", "success")
         return redirect(url_for("auth.login"))
 
@@ -69,7 +83,9 @@ def register():
 @limiter.limit("5 per minute", methods=["POST"])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for("main.dashboard"))
+        return redirect(
+            url_for("admin.dashboard" if current_user.is_admin else "main.dashboard")
+        )
 
     form = LoginForm()
     if form.validate_on_submit():
@@ -89,14 +105,31 @@ def login():
                 password_hasher.verify(_DUMMY_HASH, candidate_password)
             except Exception:
                 pass
+            record_audit_event(
+                event_type="login_failed",
+                outcome="failure",
+                target_identifier=identifier[:80],
+            )
             flash("Invalid username/email or password.", "danger")
             return render_template("auth/login.html", form=form), 401
 
         if not user.verify_password(candidate_password):
+            record_audit_event(
+                event_type="login_failed",
+                outcome="failure",
+                actor_id=user.id,
+                target_identifier=user.username,
+            )
             flash("Invalid username/email or password.", "danger")
             return render_template("auth/login.html", form=form), 401
 
         if not user.is_active:
+            record_audit_event(
+                event_type="login_blocked_suspended",
+                outcome="denied",
+                actor_id=user.id,
+                target_identifier=user.username,
+            )
             flash(
                 "Your account is currently suspended. Please contact an administrator.",
                 "danger",
@@ -110,11 +143,19 @@ def login():
 
         db.session.commit()
 
+        record_audit_event(
+            event_type="login_success",
+            outcome="success",
+            actor_id=user.id,
+            target_identifier=user.username,
+        )
         flash(f"Welcome back, {user.username}.", "success")
 
         if _is_safe_redirect_url(next_url):
             return redirect(next_url)
-        return redirect(url_for("main.dashboard"))
+        return redirect(
+            url_for("admin.dashboard" if user.is_admin else "main.dashboard")
+        )
 
     return render_template("auth/login.html", form=form)
 
@@ -127,9 +168,17 @@ def logout():
         flash("Invalid logout request.", "danger")
         return redirect(url_for("main.index"))
 
+    actor_id = current_user.id
+    username = current_user.username
     logout_user()
     session.clear()
 
+    record_audit_event(
+        event_type="logout",
+        outcome="success",
+        actor_id=actor_id,
+        target_identifier=username,
+    )
     flash("You have been signed out securely.", "info")
     return redirect(url_for("auth.login"))
 
@@ -138,5 +187,9 @@ def logout():
 @login_required
 @active_user_required
 def account():
-    note_count = Note.query.filter_by(owner_id=current_user.id).count()
+    note_count = (
+        0
+        if current_user.is_admin
+        else Note.query.filter_by(owner_id=current_user.id).count()
+    )
     return render_template("auth/account.html", note_count=note_count)

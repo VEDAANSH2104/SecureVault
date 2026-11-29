@@ -1,6 +1,6 @@
 import os
 import click
-from flask import Flask, flash, redirect, render_template, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, logout_user
 from flask_wtf.csrf import CSRFError
 from sqlalchemy import func
@@ -16,6 +16,7 @@ from app.forms.auth_forms import (
     USERNAME_PATTERN,
 )
 from app.models.user import ROLE_ADMIN, STATUS_ACTIVE, User
+from app.services.audit_service import record_audit_event
 
 
 def create_app(config_name: str = "development", config_overrides: dict | None = None) -> Flask:
@@ -59,6 +60,7 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         except (TypeError, ValueError):
             return None
 
+    from app.routes.admin import admin_bp
     from app.routes.auth import auth_bp
     from app.routes.main import main_bp
     from app.routes.notes import notes_bp
@@ -66,6 +68,7 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(notes_bp)
+    app.register_blueprint(admin_bp)
 
     @app.context_processor
     def inject_global_forms():
@@ -73,13 +76,26 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
 
     @app.before_request
     def enforce_active_session():
-        if current_user.is_authenticated and not current_user.is_active:
-            logout_user()
-            flash(
-                "Your account has been suspended. Access has been revoked.",
-                "danger",
-            )
-            return redirect(url_for("auth.login"))
+        user_id = session.get("_user_id")
+        if user_id:
+            try:
+                user = db.session.get(User, int(user_id))
+            except (TypeError, ValueError):
+                user = None
+            if user is not None and not user.is_active:
+                record_audit_event(
+                    event_type="suspended_session_revoked",
+                    outcome="denied",
+                    actor_id=user.id,
+                    target_identifier=request.path,
+                )
+                logout_user()
+                session.clear()
+                flash(
+                    "Your account has been suspended. Access has been revoked.",
+                    "danger",
+                )
+                return redirect(url_for("auth.login"))
         return None
 
     @app.errorhandler(403)
@@ -92,6 +108,12 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
 
     @app.errorhandler(429)
     def rate_limited(_error):
+        record_audit_event(
+            event_type="rate_limit_triggered",
+            outcome="denied",
+            actor_id=current_user.id if current_user.is_authenticated else None,
+            target_identifier=request.path,
+        )
         flash(
             "Too many requests were received. Please wait a moment and try again.",
             "warning",
@@ -105,6 +127,12 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):
+        record_audit_event(
+            event_type="csrf_validation_failed",
+            outcome="denied",
+            actor_id=current_user.id if current_user.is_authenticated else None,
+            target_identifier=request.path,
+        )
         flash(
             f"Security validation failed ({error.description}). Please refresh and retry.",
             "danger",
@@ -169,6 +197,13 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         admin.set_password(password)
         db.session.add(admin)
         db.session.commit()
+
+        record_audit_event(
+            event_type="admin_created_cli",
+            outcome="success",
+            actor_id=admin.id,
+            target_identifier=admin.username,
+        )
         click.echo(f"Administrator account '{admin.username}' created successfully.")
 
     return app

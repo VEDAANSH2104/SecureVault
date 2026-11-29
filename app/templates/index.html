@@ -10,8 +10,12 @@
   </p>
   <div class="d-flex flex-wrap gap-2">
     {% if current_user.is_authenticated %}
-      <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
-      <a href="{{ url_for('notes.create_note') }}" class="btn btn-outline-light">Create Note</a>
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Go to Admin Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+        <a href="{{ url_for('notes.create_note') }}" class="btn btn-outline-light">Create Note</a>
+      {% endif %}
     {% else %}
       <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Create Account</a>
       <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light">Login</a>
@@ -38,9 +42,9 @@
   </div>
   <div class="col-md-4">
     <div class="sv-card p-4 h-100">
-      <h2 class="h5 fw-semibold text-white mb-2">CSRF &amp; Input Validation</h2>
+      <h2 class="h5 fw-semibold text-white mb-2">Admin &amp; Audit Logs</h2>
       <p class="text-secondary small mb-0">
-        Forms validate inputs on the server and enforce CSRF tokens on every state-changing request.
+        Role-based access control allows administrators to manage account status and review security events.
       </p>
     </div>
   </div>

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request
+from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.forms.note_forms import DeleteNoteForm
@@ -18,6 +18,9 @@ def index():
 @login_required
 @active_user_required
 def dashboard():
+    if current_user.is_admin:
+        return redirect(url_for("admin.dashboard"))
+
     query_text = request.args.get("q", "", type=str).strip()
     user_notes = (
         Note.query.filter_by(owner_id=current_user.id)

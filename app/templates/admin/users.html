@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}User Management - SecureVault{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+  <h1 class="h4 fw-bold text-white mb-0">Registered Users</h1>
+  <form method="get" action="{{ url_for('admin.users') }}" class="d-flex flex-wrap gap-2">
+    <input type="search" name="q" value="{{ query_text }}" class="form-control form-control-sm sv-input" placeholder="Username or email...">
+    <select name="status" class="form-select form-select-sm sv-input w-auto" aria-label="Filter by status">
+      <option value="" {% if not status_filter %}selected{% endif %}>All Statuses</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline-light">Filter</button>
+    {% if query_text or status_filter %}
+      <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="sv-card overflow-hidden">
+  {% if users %}
+    <div class="table-responsive">
+      <table class="table sv-table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Created (UTC)</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td class="small text-secondary">#{{ user.id }}</td>
+              <td class="fw-semibold text-white">{{ user.username }}</td>
+              <td class="text-secondary small">{{ user.email }}</td>
+              <td><span class="badge text-bg-info">{{ user.role|upper }}</span></td>
+              <td>
+                {% if user.account_status == "active" %}
+                  <span class="badge text-bg-success">ACTIVE</span>
+                {% else %}
+                  <span class="badge text-bg-danger">SUSPENDED</span>
+                {% endif %}
+              </td>
+              <td class="small text-secondary">{{ user.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+              <td class="text-end">
+                {% if user.id == current_user.id %}
+                  <span class="small text-secondary">Current Admin</span>
+                {% elif user.account_status == "active" %}
+                  <form method="post" action="{{ url_for('admin.suspend_user', user_id=user.id) }}" class="d-inline" data-confirm="Suspend account '{{ user.username }}'?">
+                    {{ action_form.hidden_tag() }}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Suspend</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('admin.reactivate_user', user_id=user.id) }}" class="d-inline">
+                    {{ action_form.hidden_tag() }}
+                    <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-secondary">No users matched the current filter.</div>
+  {% endif %}
+</div>
+{% endblock %}

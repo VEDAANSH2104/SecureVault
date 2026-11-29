@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs - SecureVault{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+  <h1 class="h4 fw-bold text-white mb-0">Security Audit Logs</h1>
+  <form method="get" action="{{ url_for('admin.audit_logs') }}" class="d-flex flex-wrap gap-2">
+    <input type="search" name="event_type" value="{{ event_filter }}" class="form-control form-control-sm sv-input" placeholder="Event type...">
+    <select name="outcome" class="form-select form-select-sm sv-input w-auto" aria-label="Filter by outcome">
+      <option value="" {% if not outcome_filter %}selected{% endif %}>All Outcomes</option>
+      <option value="success" {% if outcome_filter == 'success' %}selected{% endif %}>Success</option>
+      <option value="failure" {% if outcome_filter == 'failure' %}selected{% endif %}>Failure</option>
+      <option value="denied" {% if outcome_filter == 'denied' %}selected{% endif %}>Denied</option>
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline-light">Filter</button>
+    {% if event_filter or outcome_filter %}
+      <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="sv-card overflow-hidden">
+  {% if events %}
+    <div class="table-responsive">
+      <table class="table sv-table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Timestamp (UTC)</th>
+            <th>Event Type</th>
+            <th>Actor</th>
+            <th>Target</th>
+            <th>Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td class="small text-secondary">#{{ event.id }}</td>
+              <td class="small text-secondary">{{ event.timestamp.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+              <td class="small text-white">{{ event.event_type }}</td>
+              <td class="small">{{ event.actor.username if event.actor else "System / Anonymous" }}</td>
+              <td class="small text-secondary">{{ event.target_identifier or "—" }}</td>
+              <td>
+                {% if event.outcome == "success" %}
+                  <span class="badge text-bg-success">SUCCESS</span>
+                {% elif event.outcome == "denied" %}
+                  <span class="badge text-bg-danger">DENIED</span>
+                {% else %}
+                  <span class="badge text-bg-warning">{{ event.outcome|upper }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagination.pages > 1 %}
+      <div class="d-flex justify-content-between align-items-center p-3 border-top border-secondary">
+        <div class="small text-secondary">
+          Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} events)
+        </div>
+        <div class="d-flex gap-2">
+          {% if pagination.has_prev %}
+            <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin.audit_logs', page=pagination.prev_num, event_type=event_filter, outcome=outcome_filter) }}">Previous</a>
+          {% endif %}
+          {% if pagination.has_next %}
+            <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin.audit_logs', page=pagination.next_num, event_type=event_filter, outcome=outcome_filter) }}">Next</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="p-4 text-center text-secondary">No audit events matched the filter.</div>
+  {% endif %}
+</div>
+{% endblock %}
