@@ -15,7 +15,10 @@ from app.forms.auth_forms import (
     UPPER_PATTERN,
     USERNAME_PATTERN,
 )
+from app.models.note import Note
 from app.models.user import ROLE_ADMIN, STATUS_ACTIVE, User
+from app.security.crypto import TOKEN_PREFIX, encrypt_note_body
+from app.security.headers import apply_security_headers
 from app.services.audit_service import record_audit_event
 
 
@@ -30,12 +33,16 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
         )
     if os.environ.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+    if "VAULT_ENCRYPTION_KEY" in os.environ:
+        app.config["VAULT_ENCRYPTION_KEY"] = os.environ.get("VAULT_ENCRYPTION_KEY", "").strip()
     if os.environ.get("RATELIMIT_STORAGE_URI"):
         app.config["RATELIMIT_STORAGE_URI"] = os.environ.get("RATELIMIT_STORAGE_URI")
     if "SESSION_COOKIE_SECURE" in os.environ and config_name != "production":
         secure = _env_bool("SESSION_COOKIE_SECURE", False)
         app.config["SESSION_COOKIE_SECURE"] = secure
         app.config["REMEMBER_COOKIE_SECURE"] = secure
+    if "ENABLE_HSTS" in os.environ and config_name != "production":
+        app.config["ENABLE_HSTS"] = _env_bool("ENABLE_HSTS", False)
 
     if config_overrides:
         app.config.update(config_overrides)
@@ -98,6 +105,10 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
                 return redirect(url_for("auth.login"))
         return None
 
+    @app.after_request
+    def attach_security_headers(response):
+        return apply_security_headers(response)
+
     @app.errorhandler(403)
     def forbidden(_error):
         return render_template("errors/403.html"), 403
@@ -143,6 +154,17 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
     def init_db_command():
         db.create_all()
         click.echo("Database tables initialized successfully.")
+
+    @app.cli.command("encrypt-notes")
+    def encrypt_notes_command():
+        migrated = 0
+        for note in Note.query.all():
+            if not (note.body or "").startswith(TOKEN_PREFIX):
+                note.body = encrypt_note_body(note.body or "", note.owner_id)
+                migrated += 1
+        if migrated:
+            db.session.commit()
+        click.echo(f"Encrypted {migrated} plaintext note(s).")
 
     @app.cli.command("create-admin")
     @click.option("--username", prompt="Admin username", help="Administrator username.")

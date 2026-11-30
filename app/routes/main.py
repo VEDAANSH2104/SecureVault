@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 
 from app.forms.note_forms import DeleteNoteForm
 from app.models.note import Note
+from app.security.crypto import decrypt_note_body
 from app.security.decorators import active_user_required
 
 
@@ -31,15 +32,21 @@ def dashboard():
     total_notes = len(user_notes)
     matched_notes = []
     for note in user_notes:
+        plaintext, decrypted_ok = decrypt_note_body(note.body, current_user.id)
         if query_text:
             needle = query_text.lower()
-            if needle not in note.title.lower() and needle not in note.body.lower():
+            if needle not in note.title.lower() and needle not in plaintext.lower():
                 continue
         matched_notes.append(
             {
                 "id": note.id,
                 "title": note.title,
-                "preview": note.body[:140] + ("..." if len(note.body) > 140 else ""),
+                "preview": (
+                    plaintext[:140] + ("..." if len(plaintext) > 140 else "")
+                    if decrypted_ok
+                    else "[Encrypted content could not be decrypted]"
+                ),
+                "decrypted_ok": decrypted_ok,
                 "created_at": note.created_at,
                 "updated_at": note.updated_at,
             }

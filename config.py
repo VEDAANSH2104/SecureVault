@@ -60,6 +60,7 @@ class Config:
     HSTS_MAX_AGE = 31536000
 
     VAULT_ENCRYPTION_KEY = os.environ.get("VAULT_ENCRYPTION_KEY", "").strip()
+    ALLOW_DEV_VAULT_KEY = False
 
     @staticmethod
     def init_app(app) -> None:
@@ -70,12 +71,14 @@ class DevelopmentConfig(Config):
     """Local development configuration."""
 
     DEBUG = True
+    ALLOW_DEV_VAULT_KEY = True
 
 
 class ProductionConfig(Config):
     """Hardened production configuration."""
 
     DEBUG = False
+    ALLOW_DEV_VAULT_KEY = False
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
     ENABLE_HSTS = True

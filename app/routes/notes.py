@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 from app.extensions import db
 from app.forms.note_forms import DeleteNoteForm, NoteForm
 from app.models.note import Note
+from app.security.crypto import decrypt_note_body, encrypt_note_body
 from app.security.decorators import active_user_required
 from app.services.audit_service import record_audit_event
 
@@ -59,15 +60,21 @@ def list_notes():
 
     items = []
     for note in user_notes:
+        plaintext, decrypted_ok = decrypt_note_body(note.body, current_user.id)
         if query_text:
             needle = query_text.lower()
-            if needle not in note.title.lower() and needle not in note.body.lower():
+            if needle not in note.title.lower() and needle not in plaintext.lower():
                 continue
         items.append(
             {
                 "id": note.id,
                 "title": note.title,
-                "preview": note.body[:180] + ("..." if len(note.body) > 180 else ""),
+                "preview": (
+                    plaintext[:180] + ("..." if len(plaintext) > 180 else "")
+                    if decrypted_ok
+                    else "[Encrypted content could not be decrypted]"
+                ),
+                "decrypted_ok": decrypted_ok,
                 "created_at": note.created_at,
                 "updated_at": note.updated_at,
             }
@@ -88,15 +95,16 @@ def create_note():
     form = NoteForm()
     if form.validate_on_submit():
         title = form.title.data.strip()
-        body = form.body.data.strip()
-        if not title or not body:
+        plaintext_body = form.body.data.strip()
+        if not title or not plaintext_body:
             flash("Both title and note content are required.", "danger")
             return render_template("notes/create.html", form=form), 400
 
+        encrypted_body = encrypt_note_body(plaintext_body, current_user.id)
         note = Note(
             owner_id=current_user.id,
             title=title,
-            body=body,
+            body=encrypted_body,
         )
         db.session.add(note)
         db.session.commit()
@@ -107,7 +115,7 @@ def create_note():
             actor_id=current_user.id,
             target_identifier=f"note:{note.id}",
         )
-        flash("Private note saved.", "success")
+        flash("Private note encrypted and saved.", "success")
         return redirect(url_for("notes.view_note", note_id=note.id))
 
     return render_template("notes/create.html", form=form)
@@ -118,10 +126,17 @@ def create_note():
 @standard_user_required
 def view_note(note_id: int):
     note = _get_owned_note_or_abort(note_id)
+    plaintext, decrypted_ok = decrypt_note_body(note.body, current_user.id)
+    if not decrypted_ok:
+        flash(
+            "Unable to decrypt this note. Verify your vault encryption key configuration.",
+            "warning",
+        )
     return render_template(
         "notes/view.html",
         note=note,
-        body_text=note.body,
+        body_text=plaintext,
+        decrypted_ok=decrypted_ok,
         delete_form=DeleteNoteForm(),
     )
 
@@ -131,11 +146,17 @@ def view_note(note_id: int):
 @standard_user_required
 def edit_note(note_id: int):
     note = _get_owned_note_or_abort(note_id)
+    plaintext, decrypted_ok = decrypt_note_body(note.body, current_user.id)
 
     form = NoteForm()
     if request.method == "GET":
         form.title.data = note.title
-        form.body.data = note.body
+        form.body.data = plaintext if decrypted_ok else ""
+        if not decrypted_ok:
+            flash(
+                "Original note content could not be decrypted; saving will overwrite it.",
+                "warning",
+            )
 
     if form.validate_on_submit():
         title = form.title.data.strip()
@@ -145,7 +166,7 @@ def edit_note(note_id: int):
             return render_template("notes/edit.html", form=form, note=note), 400
 
         note.title = title
-        note.body = new_body
+        note.body = encrypt_note_body(new_body, current_user.id)
         db.session.commit()
 
         record_audit_event(
@@ -154,7 +175,7 @@ def edit_note(note_id: int):
             actor_id=current_user.id,
             target_identifier=f"note:{note.id}",
         )
-        flash("Note updated successfully.", "success")
+        flash("Note updated and re-encrypted successfully.", "success")
         return redirect(url_for("notes.view_note", note_id=note.id))
 
     return render_template("notes/edit.html", form=form, note=note)

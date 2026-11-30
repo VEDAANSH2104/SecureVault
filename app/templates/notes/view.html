@@ -20,7 +20,13 @@
     </div>
 
     <div class="sv-card p-4">
-      <div class="sv-note-body">{{ body_text }}</div>
+      {% if decrypted_ok %}
+        <div class="sv-note-body">{{ body_text }}</div>
+      {% else %}
+        <div class="alert alert-warning mb-0">
+          This note could not be decrypted. Please check your encryption key configuration.
+        </div>
+      {% endif %}
     </div>
   </div>
 </div>
