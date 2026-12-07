@@ -1,5 +1,3 @@
-"""User model with Argon2id password hashing and role/status helpers."""
-
 from datetime import datetime, timezone
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from flask_login import UserMixin
@@ -17,12 +15,10 @@ VALID_STATUSES = (STATUS_ACTIVE, STATUS_SUSPENDED)
 
 
 def utc_now() -> datetime:
-    """Return a timezone-aware UTC timestamp."""
     return datetime.now(timezone.utc)
 
 
 class User(UserMixin, db.Model):
-    """Registered SecureVault user account."""
 
     __tablename__ = "users"
 
@@ -53,11 +49,9 @@ class User(UserMixin, db.Model):
     )
 
     def set_password(self, raw_password: str) -> None:
-        """Hash and store the user's password using Argon2id."""
         self.password_hash = password_hasher.hash(raw_password)
 
     def verify_password(self, raw_password: str) -> bool:
-        """Verify a candidate password against the stored Argon2id hash."""
         if not raw_password or not self.password_hash:
             return False
         try:
@@ -70,12 +64,10 @@ class User(UserMixin, db.Model):
 
     @property
     def is_active(self) -> bool:
-        """Flask-Login hook: suspended accounts are treated as inactive."""
         return self.account_status == STATUS_ACTIVE
 
     @property
     def is_admin(self) -> bool:
-        """Return True only when the user holds the administrator role."""
         return self.role == ROLE_ADMIN
 
     def __repr__(self) -> str:

@@ -1,5 +1,3 @@
-"""Application configuration classes for SecureVault."""
-
 from datetime import timedelta
 import os
 import secrets
@@ -10,7 +8,6 @@ BASE_DIR = Path(__file__).resolve().parent
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
-    """Parse a boolean environment variable safely."""
     raw = os.environ.get(name)
     if raw is None:
         return default
@@ -18,7 +15,6 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 
 def _normalize_database_url(url: str | None) -> str:
-    """Return a SQLAlchemy-compatible database URL, defaulting to local SQLite."""
     if not url:
         instance_dir = BASE_DIR / "instance"
         instance_dir.mkdir(parents=True, exist_ok=True)
@@ -31,7 +27,6 @@ def _normalize_database_url(url: str | None) -> str:
 
 
 class Config:
-    """Base configuration shared across environments."""
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
     SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.environ.get("DATABASE_URL"))
@@ -64,18 +59,16 @@ class Config:
 
     @staticmethod
     def init_app(app) -> None:
-        """Hook for environment-specific initialization."""
+        pass
 
 
 class DevelopmentConfig(Config):
-    """Local development configuration."""
 
     DEBUG = True
     ALLOW_DEV_VAULT_KEY = True
 
 
 class ProductionConfig(Config):
-    """Hardened production configuration."""
 
     DEBUG = False
     ALLOW_DEV_VAULT_KEY = False
@@ -85,7 +78,6 @@ class ProductionConfig(Config):
 
     @staticmethod
     def init_app(app) -> None:
-        """Validate mandatory secrets in production."""
         if not os.environ.get("SECRET_KEY"):
             raise RuntimeError("SECRET_KEY environment variable must be set in production.")
         if not os.environ.get("VAULT_ENCRYPTION_KEY"):

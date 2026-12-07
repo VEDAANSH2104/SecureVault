@@ -1,5 +1,3 @@
-"""Flask extensions instantiated for application factory binding."""
-
 from argon2 import PasswordHasher, Type
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address

@@ -1,17 +1,13 @@
-"""Security audit event model for recording security-relevant actions."""
-
 from datetime import datetime, timezone
 
 from app.extensions import db
 
 
 def utc_now() -> datetime:
-    """Return a timezone-aware UTC timestamp."""
     return datetime.now(timezone.utc)
 
 
 class AuditEvent(db.Model):
-    """Immutable-by-convention security audit log record."""
 
     __tablename__ = "audit_events"
 

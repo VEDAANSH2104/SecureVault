@@ -1,17 +1,13 @@
-"""Private Note model owned by a single user."""
-
 from datetime import datetime, timezone
 
 from app.extensions import db
 
 
 def utc_now() -> datetime:
-    """Return a timezone-aware UTC timestamp."""
     return datetime.now(timezone.utc)
 
 
 class Note(db.Model):
-    """Encrypted private note belonging to an authenticated user."""
 
     __tablename__ = "notes"
 
