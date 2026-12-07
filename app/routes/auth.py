@@ -1,5 +1,6 @@
 from urllib.parse import urlsplit
 
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func, or_
@@ -15,6 +16,13 @@ from app.services.audit_service import record_audit_event
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 _DUMMY_HASH = password_hasher.hash("SecureVault-Timing-Mitigation-9#Kz")
+
+
+def _verify_dummy_password(candidate_password: str) -> bool:
+    try:
+        return password_hasher.verify(_DUMMY_HASH, candidate_password)
+    except (VerifyMismatchError, InvalidHashError, VerificationError):
+        return False
 
 
 def _is_safe_redirect_url(target: str | None) -> bool:
@@ -101,10 +109,7 @@ def login():
         ).first()
 
         if user is None:
-            try:
-                password_hasher.verify(_DUMMY_HASH, candidate_password)
-            except Exception:
-                pass
+            _verify_dummy_password(candidate_password)
             record_audit_event(
                 event_type="login_failed",
                 outcome="failure",

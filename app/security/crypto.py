@@ -11,7 +11,7 @@ from flask import current_app
 
 logger = logging.getLogger(__name__)
 
-TOKEN_PREFIX = "enc:v1:"
+CIPHERTEXT_PREFIX = "enc:v1:"
 NONCE_BYTES = 12
 KEY_BYTES = 32
 
@@ -78,14 +78,14 @@ def encrypt_note_body(plaintext: str, owner_id: int) -> str:
         _build_aad(owner_id),
     )
     payload = base64.urlsafe_b64encode(nonce + ciphertext).decode("ascii")
-    return f"{TOKEN_PREFIX}{payload}"
+    return f"{CIPHERTEXT_PREFIX}{payload}"
 
 
 def decrypt_note_body(stored_value: str, owner_id: int) -> tuple[str, bool]:
-    if not stored_value or not stored_value.startswith(TOKEN_PREFIX):
+    if not stored_value or not stored_value.startswith(CIPHERTEXT_PREFIX):
         return "", False
 
-    encoded = stored_value[len(TOKEN_PREFIX) :]
+    encoded = stored_value[len(CIPHERTEXT_PREFIX) :]
     try:
         raw = base64.urlsafe_b64decode(encoded.encode("ascii"))
         if len(raw) <= NONCE_BYTES:

@@ -17,7 +17,7 @@ from app.forms.auth_forms import (
 )
 from app.models.note import Note
 from app.models.user import ROLE_ADMIN, STATUS_ACTIVE, User
-from app.security.crypto import TOKEN_PREFIX, encrypt_note_body
+from app.security.crypto import CIPHERTEXT_PREFIX, encrypt_note_body
 from app.security.headers import apply_security_headers
 from app.services.audit_service import record_audit_event
 
@@ -159,7 +159,7 @@ def create_app(config_name: str = "development", config_overrides: dict | None =
     def encrypt_notes_command():
         migrated = 0
         for note in Note.query.all():
-            if not (note.body or "").startswith(TOKEN_PREFIX):
+            if not (note.body or "").startswith(CIPHERTEXT_PREFIX):
                 note.body = encrypt_note_body(note.body or "", note.owner_id)
                 migrated += 1
         if migrated:
